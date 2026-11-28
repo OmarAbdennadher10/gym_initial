@@ -62,7 +62,7 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
     loadData();
 
     const channel = supabase
-      .channel('gymagine_announcements_realtime')
+      .channel('gym_announcements_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => {
         loadData();
       })
@@ -172,7 +172,7 @@ export const AnnouncementsScreen: React.FC<AnnouncementsScreenProps> = ({
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                 <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                  Warmest wishes from your coaches and the entire GYM'agine team! 🏆
+                  Warmest wishes from your coaches and the entire gym team! 🏆
                 </span>
                 <button
                   onClick={() => triggerBirthdayConfetti()}

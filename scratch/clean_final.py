@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 img_path = r"C:\Users\dusty\.gemini\antigravity-ide\brain\bdad0b8e-3cac-4205-8327-566a4b927361\athlete_realistic_white_1791471494665.jpg"
-cur_path = r"c:\Users\dusty\Desktop\FlutterApp\gymagine_web\public\images\athlete_transparent.png"
+cur_path = r"c:\Users\dusty\Desktop\FlutterApp\gym_app\public\images\athlete_transparent.png"
 out_path = cur_path
 
 cur = cv2.imread(cur_path, cv2.IMREAD_UNCHANGED)

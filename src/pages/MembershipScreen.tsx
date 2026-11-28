@@ -72,7 +72,7 @@ export const MembershipScreen: React.FC<MembershipScreenProps> = ({ onNavigate }
     loadData();
 
     const channel = supabase
-      .channel('gymagine_membership_realtime')
+      .channel('gym_membership_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'membership_plans' }, () => {
         loadData();
       })
@@ -127,7 +127,7 @@ export const MembershipScreen: React.FC<MembershipScreenProps> = ({ onNavigate }
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--primary)' }}>
             <ShieldCheck size={20} />
             <span style={{ fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>
-              GYM'agine Club Pass
+              Gym Pass
             </span>
           </div>
 

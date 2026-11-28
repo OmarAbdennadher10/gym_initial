@@ -190,7 +190,7 @@ export const AdminAnnouncements: React.FC = () => {
               </div>
               <div>
                 <div style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase' }}>
-                  GYM'AGINE ANNOUNCEMENT
+                  GYM ANNOUNCEMENT
                 </div>
                 <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Just now</div>
               </div>

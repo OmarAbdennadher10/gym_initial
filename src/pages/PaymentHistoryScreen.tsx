@@ -190,7 +190,7 @@ export const PaymentHistoryScreen: React.FC<PaymentHistoryScreenProps> = ({ onNa
               }}
             >
               <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-                <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--text)' }}>GYM'agine Center</div>
+                <div style={{ fontSize: '18px', fontWeight: 900, color: 'var(--text)' }}>Gym Center</div>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Official Payment Confirmation</div>
               </div>
 

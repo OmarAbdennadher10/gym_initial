@@ -221,7 +221,7 @@ export const CheckinScannerScreen: React.FC<CheckinScannerScreenProps> = ({ onNa
               {t.turnstileUnlocked}
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginTop: '4px' }}>
-              Welcome to GYM'agine Center! Enjoy your workout.
+              Welcome to Gym Center! Enjoy your workout.
             </p>
           </div>
         ) : (

@@ -124,6 +124,9 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ onNavigate }) =>
 
     const isDemo = localStorage.getItem('gym_demo_session') === 'true' || user.id === 'demo-athlete-1';
 
+    // Save snapshot for optimistic rollback
+    const prevSongs = [...songs];
+
     // Optimistic UI update first
     const nextVoted = !song.has_voted;
     setSongs((prev) =>
@@ -154,20 +157,23 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ onNavigate }) =>
 
     try {
       if (song.has_voted) {
-        await supabase
+        const { error } = await supabase
           .from('song_votes')
           .delete()
           .eq('song_id', song.id)
           .eq('user_id', user.id);
+        if (error) throw error;
       } else {
-        // Note: song_votes table has composite primary key (song_id, user_id), no 'id' column
-        await supabase.from('song_votes').insert({
+        const { error } = await supabase.from('song_votes').insert({
           song_id: song.id,
           user_id: user.id,
         });
+        if (error) throw error;
       }
     } catch (err) {
-      console.warn('Vote toggle sync note:', err);
+      console.warn('Vote toggle sync note, rolling back UI:', err);
+      // Rollback to prior snapshot on failure
+      setSongs(prevSongs);
     }
   };
 
@@ -431,7 +437,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ onNavigate }) =>
             </div>
 
             <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', marginBottom: '20px' }}>
-              Pick a track to play over GYM'agine sound system. Upvote other members' suggestions to move them up the queue!
+              Pick a track to play over the gym sound system. Upvote other members' suggestions to move them up the queue!
             </p>
 
             <form onSubmit={handleRequestSubmit}>

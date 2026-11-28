@@ -108,7 +108,7 @@ export const AuthScreens: React.FC = () => {
           setMode('login');
           setShowResendBtn(true);
         } else {
-          setSuccessMsg('Account created! Welcome to GYM\'agine Center.');
+          setSuccessMsg('Account created! Welcome to Gym Center.');
         }
       } else if (mode === 'forgot') {
         const { error } = await resetPassword(email.trim());
@@ -299,7 +299,7 @@ export const AuthScreens: React.FC = () => {
             </span>
           </div>
 
-          {/* Athlete Element Container - Shifted left with shadow directly behind character */}
+          {/* Athlete Element Container - Shifted left */}
           <div
             style={{
               position: 'relative',
@@ -311,45 +311,32 @@ export const AuthScreens: React.FC = () => {
               zIndex: 8,
             }}
           >
-            {/* Realistic Shadow directly BEHIND the character (only where flowing over card, zero halo/glow in sky) */}
-            <img
-              src="/images/athlete_transparent.png"
-              alt=""
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                height: '100%',
-                maxHeight: 'clamp(240px, 34vh, 320px)',
-                width: 'auto',
-                maxWidth: '100%',
-                objectFit: 'contain',
-                filter: 'brightness(0) blur(7px)',
-                clipPath: 'inset(58% 0 0 0)',
-                opacity: theme === 'light' ? 0.20 : 0.52,
-                transform: 'translate(6px, 2px)',
-                pointerEvents: 'none',
-                userSelect: 'none',
-                zIndex: 7,
-              }}
-            />
-
             {/* Realistic Caucasian Female Athlete */}
-            <img
-              src="/images/athlete_transparent.png"
-              alt="Elite Athlete Runner"
-              style={{
-                position: 'relative',
-                height: '100%',
-                maxHeight: 'clamp(240px, 34vh, 320px)',
-                width: 'auto',
-                maxWidth: '100%',
-                objectFit: 'contain',
-                zIndex: 8,
-                display: 'block',
-                userSelect: 'none',
-                pointerEvents: 'none',
-              }}
-            />
+            <picture>
+              <source type="image/webp" srcSet="/images/athlete_transparent.webp" />
+              <img
+                src="/images/athlete_transparent.png"
+                alt="Elite Athlete Runner"
+                loading="lazy"
+                decoding="async"
+                style={{
+                  position: 'relative',
+                  height: '100%',
+                  maxHeight: 'clamp(240px, 34vh, 320px)',
+                  width: 'auto',
+                  maxWidth: '100%',
+                  objectFit: 'contain',
+                  zIndex: 8,
+                  display: 'block',
+                  userSelect: 'none',
+                  pointerEvents: 'none',
+                  filter:
+                    theme === 'light'
+                      ? 'drop-shadow(0 4px 10px rgba(15, 23, 42, 0.12))'
+                      : 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35))',
+                }}
+              />
+            </picture>
           </div>
         </div>
 
@@ -398,7 +385,7 @@ export const AuthScreens: React.FC = () => {
               {mode === 'login'
                 ? t.signInSubtitle
                 : mode === 'signup'
-                ? 'Join the elite fitness community of GYM\'agine Center'
+                ? 'Join the elite fitness community of Gym Center'
                 : t.forgotPasswordSubtitle}
             </p>
           </div>
@@ -787,7 +774,7 @@ export const AuthScreens: React.FC = () => {
               }}
             >
               <Shield size={14} />
-              <span>Admin Login (admin@gymagine.tn)</span>
+              <span>Admin Login (Demo)</span>
             </button>
             <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '2px' }}>
               Only the administrator account has clearance to access the Admin Control Center.

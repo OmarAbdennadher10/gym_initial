@@ -108,34 +108,40 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // 1. Occupancy & Check-ins from PostgreSQL
   const refreshOccupancyAndCheckins = useCallback(async () => {
     try {
-      // Gym capacity
-      const { data: settings } = await supabase
+      // Parallelize settings, active checkins, and recent checkins via Promise.all
+      const settingsPromise = supabase
         .from('gym_settings')
         .select('max_capacity')
         .limit(1)
         .maybeSingle();
-      if (settings?.max_capacity) {
-        setMaxCapacity(settings.max_capacity);
-      }
 
-      // Live Occupancy Count: active unclosed checkins
-      const { data: activeCheckins } = await supabase
+      const activeCheckinsPromise = supabase
         .from('checkins')
         .select('id')
         .is('checked_out_at', null);
-      if (activeCheckins) {
-        setCurrentOccupancy(activeCheckins.length);
-      }
 
-      // Recent 30 Check-in records with athlete names
-      const { data: chkData } = await supabase
+      const recentCheckinsPromise = supabase
         .from('checkins')
         .select('id, user_id, checked_in_at, checked_out_at, profiles:user_id(full_name, phone)')
         .order('checked_in_at', { ascending: false })
-        .limit(100);
+        .limit(50);
 
-      if (chkData) {
-        const formatted: CheckinRecord[] = chkData.map((c: any) => ({
+      const [settingsRes, activeRes, recentRes] = await Promise.all([
+        settingsPromise,
+        activeCheckinsPromise,
+        recentCheckinsPromise,
+      ]);
+
+      if (settingsRes.data?.max_capacity) {
+        setMaxCapacity(settingsRes.data.max_capacity);
+      }
+
+      if (activeRes.data) {
+        setCurrentOccupancy(activeRes.data.length);
+      }
+
+      if (recentRes.data) {
+        const formatted: CheckinRecord[] = recentRes.data.map((c: any) => ({
           id: c.id,
           user_id: c.user_id || 'guest',
           user_name: c.profiles?.full_name || (c.user_id ? 'Registered Athlete' : 'Turnstile Day Pass'),
@@ -306,9 +312,11 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const ensureAdminAuth = useCallback(async () => {
     try {
       const { data: sData } = await supabase.auth.getSession();
-      if (!sData?.session || sData.session.user.email !== 'admin@gymagine.tn') {
+      const userEmail = sData?.session?.user?.email?.toLowerCase();
+      const adminEmail = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@gymcenter.com').toLowerCase().trim();
+      if (!sData?.session || (userEmail !== adminEmail && userEmail !== 'admin@gymcenter.com')) {
         const { error } = await supabase.auth.signInWithPassword({
-          email: 'admin@gymagine.tn',
+          email: adminEmail,
           password: 'AdminPassword123!',
         });
         if (error) console.warn('AdminContext auth note:', error.message);
@@ -330,7 +338,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const channel = supabase
-      .channel('gymagine_admin_realtime_stream')
+      .channel('gym_admin_realtime_stream')
       // 1. Live Turnstile & Checkins
       .on(
         'postgres_changes',

@@ -121,7 +121,7 @@ export const BirthdayModal: React.FC<BirthdayModalProps> = ({
         </h2>
 
         <p style={{ color: 'var(--text-secondary)', fontSize: '14.5px', marginBottom: '22px' }}>
-          The entire GYM'agine team and community salute your dedication and work ethic today!
+          The entire gym team and community salute your dedication and work ethic today!
         </p>
 
         {/* Motivational Fitness Quote Box */}

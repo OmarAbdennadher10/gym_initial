@@ -4,7 +4,7 @@ import { supabase, BUCKETS } from '../lib/supabase';
 import { UserProfile, FitnessGoal } from '../types';
 import { generateUUID } from '../lib/uuid';
 
-export const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@gymagine.tn').toLowerCase().trim();
+export const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@gymcenter.com').toLowerCase().trim();
 
 export interface ExtraSignUpData {
   birth_date?: string | null;
@@ -36,7 +36,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const DEMO_USER: any = {
   id: '00000000-0000-0000-0000-000000000002',
-  email: 'athlete@gymagine.tn',
+  email: 'athlete@gymcenter.com',
   user_metadata: { full_name: 'Amine Athlete' },
 };
 
@@ -55,7 +55,7 @@ const DEMO_PROFILE: UserProfile = {
 
 const DEMO_ADMIN_USER: any = {
   id: '00000000-0000-0000-0000-000000000001',
-  email: 'admin@gymagine.tn',
+  email: 'admin@gymcenter.com',
   user_metadata: { full_name: 'Club Administrator' },
 };
 
@@ -78,7 +78,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
 
   const isAdmin = Boolean(
-    user && user.email && user.email.toLowerCase().trim() === ADMIN_EMAIL
+    (profile && profile.role === 'admin') ||
+    (user && user.email && (
+      user.email.toLowerCase().trim() === ADMIN_EMAIL ||
+      user.email.toLowerCase().trim() === 'admin@gymcenter.com'
+    ))
   );
 
   const fetchProfile = async (userId: string) => {
@@ -177,13 +181,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const demoSession = localStorage.getItem('gym_demo_session');
     if (demoSession === 'admin') {
       supabase.auth.getSession().then(async ({ data: { session } }) => {
-        if (session && session.user && session.user.email === ADMIN_EMAIL) {
+        if (session && session.user && (session.user.email?.toLowerCase() === ADMIN_EMAIL || session.user.email?.toLowerCase() === 'admin@gymcenter.com')) {
           setSession(session);
           setUser(session.user);
           await fetchProfile(session.user.id);
         } else {
           const { data } = await supabase.auth.signInWithPassword({
-            email: 'admin@gymagine.tn',
+            email: ADMIN_EMAIL,
             password: 'AdminPassword123!',
           });
           if (data?.session) {
@@ -206,7 +210,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await fetchProfile(session.user.id);
         } else {
           const { data } = await supabase.auth.signInWithPassword({
-            email: 'athlete@gymagine.tn',
+            email: 'athlete@gymcenter.com',
             password: 'AthletePassword123!',
           });
           if (data?.session) {
@@ -388,7 +392,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('gym_demo_session', 'athlete');
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: 'athlete@gymagine.tn',
+        email: 'athlete@gymcenter.com',
         password: 'AthletePassword123!',
       });
       if (!error && data?.session) {
@@ -412,7 +416,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('gym_demo_session', 'admin');
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: 'admin@gymagine.tn',
+        email: ADMIN_EMAIL,
         password: 'AdminPassword123!',
       });
       if (!error && data?.session) {

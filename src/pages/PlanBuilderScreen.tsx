@@ -231,36 +231,43 @@ export const PlanBuilderScreen: React.FC<PlanBuilderScreenProps> = ({ onNavigate
         finalPlanId = newP?.id || newPlanId;
       }
 
-      // Insert days & exercises with explicit UUIDs
-      for (let i = 0; i < days.length; i++) {
+      // Batch insert days & exercises in two requests (eliminating N+1 loop)
+      const dayInserts = days.map((d, i) => {
         const newDayId = generateUUID();
-        const { data: dayRow, error: dErr } = await supabase
-          .from('plan_days')
-          .insert({
-            id: newDayId,
-            plan_id: finalPlanId,
-            label: days[i].label,
-            position: i,
-          })
-          .select()
-          .single();
+        return {
+          id: newDayId,
+          plan_id: finalPlanId,
+          label: d.label,
+          position: i,
+          exercises: d.exercises,
+        };
+      });
 
-        if (dErr) console.warn('Plan day insert warning:', dErr);
-        const actualDayId = dayRow?.id || newDayId;
+      const dayRows = dayInserts.map(({ id, plan_id, label, position }) => ({
+        id,
+        plan_id,
+        label,
+        position,
+      }));
 
-        if (days[i].exercises.length > 0) {
-          const rows = days[i].exercises.map((pe, pIdx) => ({
-            id: generateUUID(),
-            plan_day_id: actualDayId,
-            exercise_id: pe.exerciseId,
-            target_sets: pe.targetSets,
-            target_reps: pe.targetReps,
-            rest_seconds: pe.restSeconds,
-            position: pIdx,
-          }));
-          const { error: peErr } = await supabase.from('plan_exercises').insert(rows);
-          if (peErr) console.warn('Plan exercises insert warning:', peErr);
-        }
+      const { error: dErr } = await supabase.from('plan_days').insert(dayRows);
+      if (dErr) console.warn('Plan days batch insert warning:', dErr);
+
+      const allExerciseRows = dayInserts.flatMap((d) =>
+        d.exercises.map((pe, pIdx) => ({
+          id: generateUUID(),
+          plan_day_id: d.id,
+          exercise_id: pe.exerciseId,
+          target_sets: pe.targetSets,
+          target_reps: pe.targetReps,
+          rest_seconds: pe.restSeconds,
+          position: pIdx,
+        }))
+      );
+
+      if (allExerciseRows.length > 0) {
+        const { error: peErr } = await supabase.from('plan_exercises').insert(allExerciseRows);
+        if (peErr) console.warn('Plan exercises batch insert warning:', peErr);
       }
 
       onNavigate('workouts');

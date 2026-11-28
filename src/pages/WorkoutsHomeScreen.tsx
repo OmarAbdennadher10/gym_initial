@@ -78,24 +78,41 @@ export const WorkoutsHomeScreen: React.FC<WorkoutsHomeScreenProps> = ({ onNaviga
       }
       setLoading(true);
       try {
-        // 1. Fetch workout plans
-        const { data: plansData } = await supabase
+        // Run plans fetch and workout history fetch in parallel via Promise.all
+        const plansPromise = supabase
           .from('workout_plans')
           .select(`
-            *,
+            id, user_id, name, goal, is_active, created_at,
             plan_days (
-              *,
+              id, plan_id, label, position,
               plan_exercises (
-                *,
+                id, plan_day_id, exercise_id, target_sets, target_reps, rest_seconds, position,
                 exercises (
-                  *,
-                  machines (*)
+                  id, name, muscle_group, machine_id,
+                  machines (id, name, category)
                 )
               )
             )
           `)
           .eq('user_id', user.id)
           .order('created_at', { ascending: false });
+
+        const historyPromise = supabase
+          .from('workout_sessions')
+          .select(`
+            id, user_id, plan_day_id, started_at, ended_at, notes,
+            workout_sets (
+              id, session_id, exercise_id, set_number, weight_kg, reps,
+              exercises (id, name, muscle_group)
+            )
+          `)
+          .eq('user_id', user.id)
+          .order('started_at', { ascending: false })
+          .limit(30);
+
+        const [plansRes, histRes] = await Promise.all([plansPromise, historyPromise]);
+        const plansData = plansRes.data;
+        const histData = histRes.data;
 
         let formattedPlans: WorkoutPlan[] = [];
         if (plansData) {
@@ -131,7 +148,7 @@ export const WorkoutsHomeScreen: React.FC<WorkoutsHomeScreenProps> = ({ onNaviga
             {
               id: 'starter-plan-hypertrophy',
               user_id: user.id,
-              name: "GYM'agine Starter 3-Day Split",
+              name: "Gym Starter 3-Day Split",
               goal: 'build_muscle',
               is_active: true,
               days: [
@@ -245,32 +262,18 @@ export const WorkoutsHomeScreen: React.FC<WorkoutsHomeScreenProps> = ({ onNaviga
         }
         setPlans(formattedPlans);
 
-        // 2. Fetch workout history
+        // 2. Format fetched workout history
         let formattedHistory: WorkoutSession[] = [];
-        try {
-          const { data: histData } = await supabase
-            .from('workout_sessions')
-            .select(`
-              *,
-              workout_sets (
-                *,
-                exercises (*)
-              )
-            `)
-            .eq('user_id', user.id)
-            .order('started_at', { ascending: false });
-
-          if (histData) {
-            formattedHistory = histData.map((s: any) => ({
-              ...s,
-              sets: (s.workout_sets || []).map((st: any) => ({
-                ...st,
-                exercise_name: st.exercises?.name || 'Exercise',
-                muscle_group: st.exercises?.muscle_group || 'General',
-              })),
-            }));
-          }
-        } catch (_) {}
+        if (histData) {
+          formattedHistory = histData.map((s: any) => ({
+            ...s,
+            sets: (s.workout_sets || []).map((st: any) => ({
+              ...st,
+              exercise_name: st.exercises?.name || 'Exercise',
+              muscle_group: st.exercises?.muscle_group || 'General',
+            })),
+          }));
+        }
 
         // Merge local demo sessions
         try {
@@ -454,7 +457,7 @@ export const WorkoutsHomeScreen: React.FC<WorkoutsHomeScreenProps> = ({ onNaviga
         }),
       };
 
-      // Try saving to Supabase
+      // Try saving to Supabase with batched inserts (no N+1 loops)
       try {
         await supabase.from('workout_plans').insert({
           id: newPlanId,
@@ -464,16 +467,17 @@ export const WorkoutsHomeScreen: React.FC<WorkoutsHomeScreenProps> = ({ onNaviga
           is_active: false,
         });
 
-        for (const day of newPlanObj.days) {
-          await supabase.from('plan_days').insert({
+        if (newPlanObj.days.length > 0) {
+          const dayRows = newPlanObj.days.map((day) => ({
             id: day.id,
             plan_id: newPlanId,
             label: day.label,
             position: day.position,
-          });
+          }));
+          await supabase.from('plan_days').insert(dayRows);
 
-          if (day.exercises.length > 0) {
-            const exerciseRows = day.exercises.map((pe) => ({
+          const allExerciseRows = newPlanObj.days.flatMap((day) =>
+            day.exercises.map((pe) => ({
               id: pe.id,
               plan_day_id: day.id,
               exercise_id: pe.exercise_id,
@@ -481,8 +485,11 @@ export const WorkoutsHomeScreen: React.FC<WorkoutsHomeScreenProps> = ({ onNaviga
               target_reps: pe.target_reps,
               rest_seconds: pe.rest_seconds,
               position: pe.position,
-            }));
-            await supabase.from('plan_exercises').insert(exerciseRows);
+            }))
+          );
+
+          if (allExerciseRows.length > 0) {
+            await supabase.from('plan_exercises').insert(allExerciseRows);
           }
         }
       } catch (dbErr) {

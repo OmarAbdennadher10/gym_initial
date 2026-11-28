@@ -184,7 +184,7 @@ export const AdminMemberships: React.FC = () => {
 
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)' }}>
               <span>Status: <strong style={{ color: p.is_active ? 'var(--primary)' : 'var(--error)' }}>{p.is_active ? 'Active' : 'Archived'}</strong></span>
-              <span>Gymagine Pro</span>
+              <span>Gym Pro</span>
             </div>
           </div>
         ))}

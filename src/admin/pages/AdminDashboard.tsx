@@ -121,7 +121,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
             Club Operations & Floor Telemetry
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px', maxWidth: '600px' }}>
-            Real-time management for GYM'agine. Controls sync instantly with the members app database.
+            Real-time management for the gym. Controls sync instantly with the members app database.
           </p>
         </div>
 

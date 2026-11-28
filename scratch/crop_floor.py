@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-img = cv2.imread(r"c:\Users\dusty\Desktop\FlutterApp\gymagine_web\public\images\athlete_transparent.png", cv2.IMREAD_UNCHANGED)
+img = cv2.imread(r"c:\Users\dusty\Desktop\FlutterApp\gym_app\public\images\athlete_transparent.png", cv2.IMREAD_UNCHANGED)
 h, w = img.shape[:2]
 
 # Remove floor shadow below the bottom of the left shoe (y > 1075)
@@ -24,11 +24,11 @@ alpha_clean = np.where(labels == largest_label, alpha, 0).astype(np.uint8)
 
 img[:, :, 3] = alpha_clean
 
-cv2.imwrite(r"c:\Users\dusty\Desktop\FlutterApp\gymagine_web\public\images\athlete_transparent.png", img)
+cv2.imwrite(r"c:\Users\dusty\Desktop\FlutterApp\gym_app\public\images\athlete_transparent.png", img)
 
 # Create dark composite to verify
 dark_bg = np.full((h, w, 3), [14, 11, 10], dtype=np.uint8)
 a_norm = (alpha_clean / 255.0)[:, :, np.newaxis]
 comp = (img[:, :, :3] * a_norm + dark_bg * (1 - a_norm)).astype(np.uint8)
-cv2.imwrite(r"c:\Users\dusty\Desktop\FlutterApp\gymagine_web\scratch\preview_on_dark.jpg", comp)
+cv2.imwrite(r"c:\Users\dusty\Desktop\FlutterApp\gym_app\scratch\preview_on_dark.jpg", comp)
 print("Floor cleaned! Non-zero alpha:", np.sum(alpha_clean > 128))

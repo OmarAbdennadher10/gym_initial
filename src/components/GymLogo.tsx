@@ -24,21 +24,27 @@ export const GymLogo: React.FC<GymLogoProps> = ({
         ...style,
       }}
     >
-      <img
-        src="/logo.png"
-        alt="GYM'agine Center"
-        style={{
-          height: `${size}px`,
-          width: 'auto',
-          maxWidth: compact ? '140px' : `${Math.round(size * 2.2)}px`,
-          objectFit: 'contain',
-          display: 'block',
-          transition: 'transform 0.2s ease',
-        }}
-        onError={(e) => {
-          (e.target as HTMLElement).style.display = 'none';
-        }}
-      />
+      <picture>
+        <source type="image/webp" srcSet="/logo.webp" />
+        <img
+          src="/logo.png"
+          alt="Gym Center"
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+          style={{
+            height: `${size}px`,
+            width: 'auto',
+            maxWidth: compact ? '140px' : `${Math.round(size * 2.2)}px`,
+            objectFit: 'contain',
+            display: 'block',
+            transition: 'transform 0.2s ease',
+          }}
+          onError={(e) => {
+            (e.target as HTMLElement).style.display = 'none';
+          }}
+        />
+      </picture>
     </div>
   );
 };

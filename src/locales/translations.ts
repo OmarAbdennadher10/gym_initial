@@ -165,7 +165,7 @@ export interface Translations {
 
 export const translations: Record<LocaleCode, Translations> = {
   en: {
-    appName: "GYM'agine Center",
+    appName: "Gym Center",
     welcomeBack: "Welcome Back",
     signInSubtitle: "Sign in to continue your fitness journey",
     email: "Email Address",
@@ -327,7 +327,7 @@ export const translations: Record<LocaleCode, Translations> = {
     markAllRead: "Mark all as read",
   },
   fr: {
-    appName: "GYM'agine Center",
+    appName: "Gym Center",
     welcomeBack: "Bon retour",
     signInSubtitle: "Connectez-vous pour poursuivre votre entraînement",
     email: "Adresse e-mail",
@@ -489,7 +489,7 @@ export const translations: Record<LocaleCode, Translations> = {
     markAllRead: "Tout marquer comme lu",
   },
   ar: {
-    appName: "GYM'agine Center",
+    appName: "Gym Center",
     welcomeBack: "مرحباً بعودتك",
     signInSubtitle: "سجّل الدخول لمواصلة رحلتك الرياضية",
     email: "البريد الإلكتروني",

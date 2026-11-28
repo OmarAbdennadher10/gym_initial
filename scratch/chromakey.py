@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 img_path = r"C:\Users\dusty\.gemini\antigravity-ide\brain\bdad0b8e-3cac-4205-8327-566a4b927361\athlete_chromakey_white_1791472321441.jpg"
-out_path = r"c:\Users\dusty\Desktop\FlutterApp\gymagine_web\public\images\athlete_transparent.png"
+out_path = r"c:\Users\dusty\Desktop\FlutterApp\gym_app\public\images\athlete_transparent.png"
 
 img = cv2.imread(img_path)
 h, w = img.shape[:2]

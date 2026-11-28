@@ -1,6 +1,6 @@
 import { isUserBirthday } from './lib/birthday';
 import React, { useState, useEffect } from 'react';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider, useAuth, ADMIN_EMAIL } from './context/AuthContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { Navigation } from './components/Navigation';
 import { GymLogo } from './components/GymLogo';
@@ -30,6 +30,7 @@ import { AdminProvider } from './admin/context/AdminContext';
 import { AdminLayout } from './admin/AdminLayout';
 
 import { ShieldAlert } from 'lucide-react';
+import { InstallPwaPrompt } from './components/InstallPwaPrompt';
 
 const MainShell: React.FC = () => {
   const { user, loading, isAdmin, profile } = useAuth();
@@ -151,7 +152,7 @@ const MainShell: React.FC = () => {
             Access Restricted
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14.5px', maxWidth: '440px', lineHeight: 1.5, marginBottom: '24px' }}>
-            The GYM'agine Command Center is restricted strictly to the designated administrator account (<strong style={{ color: 'var(--text)' }}>admin@gymagine.tn</strong>). Your current athlete account ({profile?.full_name || user?.email || 'Member'}) does not have administrative privileges.
+            The Gym Command Center is restricted strictly to the designated administrator account (<strong style={{ color: 'var(--text)' }}>{ADMIN_EMAIL}</strong>). Your current athlete account ({profile?.full_name || user?.email || 'Member'}) does not have administrative privileges.
           </p>
           <button
             onClick={() => navigateTo('home')}
@@ -233,6 +234,7 @@ const MainShell: React.FC = () => {
     <div className="app-layout">
       <Navigation currentTab={currentTab} onNavigate={navigateTo} unreadCount={unreadCount} />
       <main className="main-content">{renderCurrentPage()}</main>
+      <InstallPwaPrompt />
     </div>
   );
 };

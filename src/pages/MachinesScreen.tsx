@@ -52,11 +52,18 @@ export const MachinesScreen: React.FC = () => {
     async function loadData() {
       setLoading(true);
       try {
-        const { data: machData } = await supabase.from('machines').select('*').order('name');
-        if (machData) setMachines(machData as Machine[]);
+        // Parallelize machines and exercises with matching schema columns
+        const machinesPromise = supabase
+          .from('machines')
+          .select('id, name, category, muscle_groups, description, how_to_use, status, image_url')
+          .order('name');
+        const exercisesPromise = supabase
+          .from('exercises')
+          .select('id, name, muscle_group, machine_id, instructions');
 
-        const { data: exData } = await supabase.from('exercises').select('*');
-        if (exData) setExercises(exData as Exercise[]);
+        const [machRes, exRes] = await Promise.all([machinesPromise, exercisesPromise]);
+        if (machRes.data) setMachines(machRes.data as Machine[]);
+        if (exRes.data) setExercises(exRes.data as Exercise[]);
       } catch (err) {
         console.warn('Machines load note:', err);
       } finally {
@@ -66,7 +73,7 @@ export const MachinesScreen: React.FC = () => {
     loadData();
 
     const channel = supabase
-      .channel('gymagine_machines_realtime')
+      .channel('gym_machines_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'machines' }, () => {
         loadData();
       })
@@ -124,7 +131,7 @@ export const MachinesScreen: React.FC = () => {
         <div>
           <h1 style={{ fontSize: '28px', fontWeight: 900 }}>{t.machinesCatalog}</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-            Browse GYM'agine equipment, targeted muscle groups and instructions.
+            Browse gym equipment, targeted muscle groups and instructions.
           </p>
         </div>
 

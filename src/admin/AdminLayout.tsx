@@ -101,7 +101,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ onExitAdmin }) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }} onClick={() => setCurrentTab('overview')}>
             <GymLogo size={32} compact={true} />
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontWeight: 900, fontSize: '16px', letterSpacing: '0.5px' }}>GYM'AGINE</span>
+              <span style={{ fontWeight: 900, fontSize: '16px', letterSpacing: '0.5px' }}>GYM CENTER</span>
               <span
                 style={{
                   backgroundColor: 'var(--primary)',

@@ -30,11 +30,30 @@ export const ClassesScreen: React.FC = () => {
   const loadClassesAndBookings = async () => {
     setLoading(true);
     try {
-      // 1. Fetch classes
-      const { data: classData } = await supabase
+      // 1 & 2. Fetch classes and user bookings in parallel via Promise.all with matching schema columns
+      const classesPromise = supabase
         .from('classes')
-        .select('*, class_bookings(*)')
+        .select(`
+          id, title, trainer_name, room, starts_at, capacity, is_cancelled, description,
+          class_bookings (id, class_id, user_id, status)
+        `)
         .order('starts_at', { ascending: true });
+
+      const bookingsPromise = user
+        ? supabase
+            .from('class_bookings')
+            .select(`
+              id, class_id, user_id, status, created_at,
+              classes (id, title, trainer_name, room, starts_at, capacity)
+            `)
+            .eq('user_id', user.id)
+            .neq('status', 'cancelled')
+            .order('created_at', { ascending: false })
+        : Promise.resolve({ data: [] });
+
+      const [classRes, bookingsRes] = await Promise.all([classesPromise, bookingsPromise]);
+      const classData = classRes.data;
+      const bookingsData = bookingsRes.data;
 
       if (classData) {
         const formatted: GymClass[] = classData.map((c: any) => {
@@ -53,18 +72,8 @@ export const ClassesScreen: React.FC = () => {
         setClasses(formatted);
       }
 
-      // 2. Fetch user's active bookings
-      if (user) {
-        const { data: bookingsData } = await supabase
-          .from('class_bookings')
-          .select('*, classes(*)')
-          .eq('user_id', user.id)
-          .neq('status', 'cancelled')
-          .order('created_at', { ascending: false });
-
-        if (bookingsData) {
-          setMyBookings(bookingsData as ClassBooking[]);
-        }
+      if (bookingsData) {
+        setMyBookings(bookingsData as ClassBooking[]);
       }
     } catch (err) {
       console.warn('Error loading classes:', err);
@@ -77,7 +86,7 @@ export const ClassesScreen: React.FC = () => {
     loadClassesAndBookings();
 
     const channel = supabase
-      .channel('gymagine_classes_realtime')
+      .channel('gym_classes_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'classes' }, () => {
         loadClassesAndBookings();
       })
@@ -97,6 +106,26 @@ export const ClassesScreen: React.FC = () => {
       return;
     }
 
+    // Save previous snapshot for rollback
+    const prevClasses = [...classes];
+    const prevMyBookings = [...myBookings];
+
+    const isFull = (gymClass.booked_count || 0) >= gymClass.capacity;
+    const optimisticStatus: 'booked' | 'waitlisted' = isFull ? 'waitlisted' : 'booked';
+
+    // Optimistic UI state update
+    setClasses((prev) =>
+      prev.map((c) =>
+        c.id === gymClass.id
+          ? {
+              ...c,
+              booked_count: optimisticStatus === 'booked' ? (c.booked_count || 0) + 1 : (c.booked_count || 0),
+              user_status: optimisticStatus,
+            }
+          : c
+      )
+    );
+
     setActionLoadingId(gymClass.id);
     try {
       // Try stored procedure first
@@ -106,14 +135,11 @@ export const ClassesScreen: React.FC = () => {
 
       if (rpcErr) {
         // Fallback: direct insert
-        const isFull = (gymClass.booked_count || 0) >= gymClass.capacity;
-        const targetStatus = isFull ? 'waitlisted' : 'booked';
-
         await supabase.from('class_bookings').upsert(
           {
             class_id: gymClass.id,
             user_id: user.id,
-            status: targetStatus,
+            status: optimisticStatus,
           },
           { onConflict: 'class_id,user_id' }
         );
@@ -121,6 +147,9 @@ export const ClassesScreen: React.FC = () => {
 
       await loadClassesAndBookings();
     } catch (err: any) {
+      // Rollback to prior snapshot on network or DB failure
+      setClasses(prevClasses);
+      setMyBookings(prevMyBookings);
       alert(err.message || 'Could not complete booking.');
     } finally {
       setActionLoadingId(null);
@@ -141,6 +170,24 @@ export const ClassesScreen: React.FC = () => {
       if (!confirmNotice) return;
     }
 
+    // Save previous snapshot for rollback
+    const prevClasses = [...classes];
+    const prevMyBookings = [...myBookings];
+
+    // Optimistic UI state update
+    setClasses((prev) =>
+      prev.map((c) =>
+        c.id === classId
+          ? {
+              ...c,
+              booked_count: Math.max(0, (c.booked_count || 0) - (c.user_status === 'booked' ? 1 : 0)),
+              user_status: 'none',
+            }
+          : c
+      )
+    );
+    setMyBookings((prev) => prev.filter((b) => b.class_id !== classId));
+
     setActionLoadingId(classId);
     try {
       // Try stored procedure
@@ -159,6 +206,9 @@ export const ClassesScreen: React.FC = () => {
 
       await loadClassesAndBookings();
     } catch (err: any) {
+      // Rollback on failure
+      setClasses(prevClasses);
+      setMyBookings(prevMyBookings);
       alert(err.message || 'Could not cancel booking.');
     } finally {
       setActionLoadingId(null);

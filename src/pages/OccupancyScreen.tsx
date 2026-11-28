@@ -42,23 +42,33 @@ export const OccupancyScreen: React.FC<OccupancyScreenProps> = ({ onNavigate }) 
     async function loadOccupancy() {
       setLoading(true);
       try {
-        let maxCap = 120;
-        const { data: settings } = await supabase.from('gym_settings').select('max_capacity').limit(1).maybeSingle();
-        if (settings?.max_capacity) maxCap = settings.max_capacity;
-
-        const { data: checkins } = await supabase.from('checkins').select('id').is('checked_out_at', null);
-        const liveCount = checkins ? checkins.length : 0;
-        setOccupancy({ current_count: liveCount, max_capacity: maxCap, updated_at: new Date().toISOString() });
-
-        // Load hourly averages
-        const { data: hourly } = await supabase
+        // Parallelize settings, live checkins, and hourly averages view via Promise.all
+        const settingsPromise = supabase.from('gym_settings').select('max_capacity').limit(1).maybeSingle();
+        const checkinsPromise = supabase.from('checkins').select('id').is('checked_out_at', null);
+        const hourlyPromise = supabase
           .from('occupancy_hourly')
           .select('*')
-          .eq('weekday', selectedWeekday)
-          .order('hour', { ascending: true });
+          .eq('weekday', selectedWeekday);
 
+        const [settingsRes, checkinsRes, hourlyRes] = await Promise.all([
+          settingsPromise,
+          checkinsPromise,
+          hourlyPromise,
+        ]);
+
+        const maxCap = settingsRes.data?.max_capacity || 120;
+        const liveCount = checkinsRes.data ? checkinsRes.data.length : 0;
+        setOccupancy({ current_count: liveCount, max_capacity: maxCap, updated_at: new Date().toISOString() });
+
+        const hourly = hourlyRes.data;
         if (hourly && hourly.length > 0) {
-          setHourlyData(hourly as HourlyOccupancy[]);
+          const formattedHourly: HourlyOccupancy[] = hourly.map((h: any) => ({
+            weekday: h.weekday,
+            hour: h.hour,
+            average_count: Math.round(Number(h.avg_count || h.average_count || 0)),
+            max_capacity: maxCap,
+          }));
+          setHourlyData(formattedHourly);
         } else {
           // Generate realistic gym curve if table empty
           const fallback: HourlyOccupancy[] = [];
@@ -86,7 +96,7 @@ export const OccupancyScreen: React.FC<OccupancyScreenProps> = ({ onNavigate }) 
     loadOccupancy();
 
     const channel = supabase
-      .channel('gymagine_occupancy_realtime')
+      .channel('gym_occupancy_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'checkins' }, () => {
         loadOccupancy();
       })

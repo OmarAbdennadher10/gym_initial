@@ -124,7 +124,7 @@ export const SEED_ANNOUNCEMENTS: GymAnnouncement[] = [
   {
     id: 'ann-seed-02',
     title: '⚡ Weekend Extended Opening Hours (06:00 - Midnight)',
-    body: 'Starting this Friday, GYM\'agine will remain open until midnight on Fridays and Saturdays to accommodate late-night lifters and evening athletes.',
+    body: 'Starting this Friday, the gym will remain open until midnight on Fridays and Saturdays to accommodate late-night lifters and evening athletes.',
     published_at: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
   },
   {

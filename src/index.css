@@ -1,5 +1,5 @@
 /* ==============================================================================
-   GYM'agine Center Design Tokens & Core Stylesheet
+   Gym Center Design Tokens & Core Stylesheet
    Design System: Kinetic Obsidian
    Aesthetic: Precision Minimalism & High-Contrast Digital Athletics
    Palette: Obsidian (#0A0B0E), Deep Slate (#111317, #12151B), Elevated (#1A1E26)
@@ -1457,4 +1457,37 @@ img, video, canvas, svg {
 }
 [data-theme="light"] [style*="#CCFF00"] {
   color: #0284C7 !important;
+}
+
+/* ==============================================================================
+   Performance & UX: Accessible Skeleton Loaders & Content Visibility
+   Zero visual flashing, smooth 1.5s pulse, prevents Cumulative Layout Shift (CLS)
+   ============================================================================== */
+.skeleton-pulse {
+  background: linear-gradient(
+    90deg,
+    var(--surface-card) 25%,
+    var(--surface-subtle) 37%,
+    var(--surface-card) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.5s ease infinite;
+  border-radius: var(--radius-md, 12px);
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+/* Respect user preference for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-pulse {
+    animation: none;
+    background: var(--surface-subtle);
+  }
 }

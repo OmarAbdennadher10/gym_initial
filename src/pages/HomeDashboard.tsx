@@ -66,33 +66,88 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
   useEffect(() => {
     async function loadData() {
       try {
-        // 1. Load gym capacity from settings
-        let maxCap = 120;
-        const { data: settings } = await supabase.from('gym_settings').select('max_capacity').limit(1).maybeSingle();
-        if (settings?.max_capacity) maxCap = settings.max_capacity;
+        // Parallelize initial queries via Promise.all (Collapses 7 sequential round trips into 1)
+        const settingsPromise = supabase
+          .from('gym_settings')
+          .select('max_capacity')
+          .limit(1)
+          .maybeSingle();
 
-        // 2. Count live checkins
-        const { data: checkins } = await supabase.from('checkins').select('id').is('checked_out_at', null);
-        const liveCount = checkins ? checkins.length : 0;
+        const liveCheckinsPromise = supabase
+          .from('checkins')
+          .select('id')
+          .is('checked_out_at', null);
+
+        const userCheckinsPromise = user
+          ? supabase
+              .from('checkins')
+              .select('checked_in_at')
+              .eq('user_id', user.id)
+              .order('checked_in_at', { ascending: false })
+              .limit(60)
+          : Promise.resolve({ data: [] });
+
+        const userWorkoutsPromise = user
+          ? supabase
+              .from('workout_sessions')
+              .select('started_at')
+              .eq('user_id', user.id)
+              .order('started_at', { ascending: false })
+              .limit(60)
+          : Promise.resolve({ data: [] });
+
+        const playingSongPromise = supabase
+          .from('song_requests')
+          .select('id, title, artist, requested_by, status, created_at')
+          .eq('status', 'playing')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const nextClassPromise = supabase
+          .from('classes')
+          .select('id, title, trainer_name, starts_at, capacity, room, is_cancelled, description')
+          .gte('starts_at', new Date().toISOString())
+          .eq('is_cancelled', false)
+          .order('starts_at', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        const announcementPromise = supabase
+          .from('announcements')
+          .select('id, title, body, published_at')
+          .order('published_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const [
+          settingsRes,
+          checkinsRes,
+          userCheckinsRes,
+          userWorkoutsRes,
+          playingSongRes,
+          nextClassRes,
+          announcementRes,
+        ] = await Promise.all([
+          settingsPromise,
+          liveCheckinsPromise,
+          userCheckinsPromise,
+          userWorkoutsPromise,
+          playingSongPromise,
+          nextClassPromise,
+          announcementPromise,
+        ]);
+
+        // 1. Gym capacity & live count
+        const maxCap = settingsRes.data?.max_capacity || 120;
+        const liveCount = checkinsRes.data ? checkinsRes.data.length : 0;
         setOccupancy({ current_count: liveCount, max_capacity: maxCap, updated_at: new Date().toISOString() });
 
-        // 3. User streak & monthly visits if authenticated
+        // 2. User streak & monthly visits
         if (user) {
           const isDemoAthlete = user.id === '00000000-0000-0000-0000-000000000002';
-          const { data: userCheckins } = await supabase
-            .from('checkins')
-            .select('checked_in_at')
-            .eq('user_id', user.id)
-            .order('checked_in_at', { ascending: false });
-
-          const { data: userWorkouts } = await supabase
-            .from('workout_sessions')
-            .select('started_at')
-            .eq('user_id', user.id)
-            .order('started_at', { ascending: false });
-
-          const checkinList = userCheckins || [];
-          const workoutList = userWorkouts || [];
+          const checkinList = userCheckinsRes.data || [];
+          const workoutList = userWorkoutsRes.data || [];
 
           if (isDemoAthlete && checkinList.length === 0 && workoutList.length === 0) {
             setStreak({
@@ -116,37 +171,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
           setMonthlyVisits(0);
         }
 
-        // 4. Playing song from sound system
-        const { data: songs } = await supabase
-          .from('song_requests')
-          .select('*')
-          .eq('status', 'playing')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        // 3. Playing song
+        setCurrentSong((playingSongRes.data as SongRequest) || null);
 
-        setCurrentSong((songs as SongRequest) || null);
+        // 4. Next class
+        setNextClass((nextClassRes.data as GymClass) || null);
 
-        // 5. Next class
-        const { data: classes } = await supabase
-          .from('classes')
-          .select('*')
-          .gte('starts_at', new Date().toISOString())
-          .eq('is_cancelled', false)
-          .order('starts_at', { ascending: true })
-          .limit(1)
-          .maybeSingle();
-
-        setNextClass((classes as GymClass) || null);
-
-        // 6. Latest announcement (only show if not marked as read by user)
-        const { data: ann } = await supabase
-          .from('announcements')
-          .select('*')
-          .order('published_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
+        // 5. Announcement
+        const ann = announcementRes.data;
         if (ann) {
           try {
             const stored = localStorage.getItem(user ? `gym_read_announcements_${user.id}` : 'gym_read_announcements_guest');
@@ -189,7 +221,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ onNavigate }) => {
 
     // Realtime listeners across gym telemetry tables
     const channel = supabase
-      .channel('gymagine_athlete_home_realtime')
+      .channel('gym_athlete_home_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'checkins' }, () => loadData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'gym_settings' }, () => loadData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => loadData())
